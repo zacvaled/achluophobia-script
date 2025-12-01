@@ -1,0 +1,233 @@
+--[[https://github.com/Nebula-Softworks/Luna-Interface-Suite/blob/main/Documentation.md]]
+local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/refs/heads/master/source.lua", true))()
+
+local Window = Luna:CreateWindow({
+	Name = "achluophobia",
+	Subtitle = "by zeid."
+	LogoID = "82795327169782",
+	LoadingEnabled = true,
+	LoadingTitle = "yeah loading 67",
+	LoadingSubtitle = "gng ts subtitle",
+	ConfigSettings = {
+		ConfigFolder = "achluophobia"
+	},
+	KeySystem = false
+})
+
+Window:CreateHomeTab({
+	SupportedExecutors = {
+		"Synapse X", "Krnl", "Fluxus", "Script-Ware", "Codex", "Delta"
+	},
+	DiscordInvite = "",
+	Icon = 1
+})
+
+local MainTab = Window:CreateTab({
+	Name = "Main",
+	Icon = "favorite",
+	ImageSource = "Material",
+	ShowTitle = true
+})
+
+-- Script Object Stamina Toggle
+local StaminaToggle = MainTab:CreateToggle({
+	Name = "Infinite Stamina",
+	Description = "Targets Stamina value inside Script objects",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().StaminaLoop = Value
+		if Value then
+			coroutine.wrap(function()
+				while getgenv().StaminaLoop and task.wait(0.1) do
+					pcall(function()
+						for _, obj in pairs(workspace:GetDescendants()) do
+							if obj:IsA("Script") then
+								local stamina = obj:FindFirstChild("Stamina")
+								if stamina and stamina:IsA("NumberValue") then
+									stamina.Value = 100
+								end
+							end
+						end
+						
+						local playersFolder = workspace:FindFirstChild("Players")
+						if playersFolder then
+							local player = playersFolder:FindFirstChild(game:GetService("Players").LocalPlayer.Name)
+							if player then
+								for _, obj in pairs(player:GetDescendants()) do
+									if obj:IsA("Script") then
+										local stamina = obj:FindFirstChild("Stamina")
+										if stamina and stamina:IsA("NumberValue") then
+											stamina.Value = 100
+										end
+									end
+								end
+							end
+						end
+					end)
+				end
+			end)()
+		end
+	end
+}, "StaminaToggle")
+
+-- Script Object Fall Damage Toggle
+local FallDamageToggle = MainTab:CreateToggle({
+	Name = "No Fall Damage",
+	Description = "Removes FallDamage from script objects",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().NoFallDamage = Value
+		
+		local function handleFallDamage()
+			local playersFolder = workspace:FindFirstChild("Players")
+			if playersFolder then
+				local player = playersFolder:FindFirstChild(game:GetService("Players").LocalPlayer.Name)
+				if player then
+					for _, obj in pairs(player:GetDescendants()) do
+						if obj:IsA("Script") then
+							local fallDamage = obj:FindFirstChild("FallDamage")
+							if fallDamage then
+								if Value then
+									if not getgenv().StoredFallDamage then
+										getgenv().StoredFallDamage = fallDamage:Clone()
+									end
+									fallDamage:Destroy()
+								else
+									if getgenv().StoredFallDamage and not fallDamage then
+										getgenv().StoredFallDamage:Clone().Parent = obj
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		
+		handleFallDamage()
+		
+		if Value then
+			local connection
+			connection = game:GetService("RunService").Heartbeat:Connect(function()
+				handleFallDamage()
+			end)
+			getgenv().FallDamageConnection = connection
+		else
+			if getgenv().FallDamageConnection then
+				getgenv().FallDamageConnection:Disconnect()
+			end
+		end
+	end
+}, "FallDamageToggle")
+
+MainTab:CreateSection("Visual Features")
+MainTab:CreateDivider()
+
+-- Slasher ESP Toggle
+local SlasherESPToggle = MainTab:CreateToggle({
+	Name = "Slasher ESP",
+	Description = "Highlights 'Slasher' models in red with loop",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().SlasherESP = Value
+		
+		local function updateSlasherESP()
+			-- Clear existing highlights
+			for _, obj in pairs(workspace:GetDescendants()) do
+				if obj:IsA("Highlight") and obj.Name == "SlasherESP" then
+					obj:Destroy()
+				end
+			end
+			
+			-- Find and highlight Slasher models
+			if Value then
+				for _, obj in pairs(workspace:GetDescendants()) do
+					if obj.Name == "Slasher" and obj:IsA("Model") then
+						local highlight = Instance.new("Highlight")
+						highlight.Name = "SlasherESP"
+						highlight.Adornee = obj
+						highlight.FillColor = Color3.new(1, 0, 0)
+						highlight.OutlineColor = Color3.new(1, 1, 1)
+						highlight.FillTransparency = 0.3
+						highlight.OutlineTransparency = 0
+						highlight.Parent = obj
+					end
+				end
+			end
+		end
+		
+		-- Initial update
+		updateSlasherESP()
+		
+		-- Loop for ESP
+		if Value then
+			coroutine.wrap(function()
+				while getgenv().SlasherESP and task.wait(0.5) do
+					updateSlasherESP()
+				end
+			end)()
+			
+			-- Monitor for new Slashers
+			workspace.DescendantAdded:Connect(function(obj)
+				if obj.Name == "Slasher" and obj:IsA("Model") and getgenv().SlasherESP then
+					task.wait(0.5)
+					updateSlasherESP()
+				end
+			end)
+		end
+	end
+}, "SlasherESP")
+
+-- No Fog Toggle
+local NoFogToggle = MainTab:CreateToggle({
+	Name = "Remove Fog",
+	Description = "Removes all fog from the game",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().NoFog = Value
+		
+		if Value then
+			coroutine.wrap(function()
+				while getgenv().NoFog and task.wait(0.5) do
+					pcall(function()
+						game:GetService("Lighting").FogEnd = 1000000
+						game:GetService("Lighting").FogStart = 1000000
+					end)
+				end
+			end)()
+		else
+			-- Restore default fog (you might want to adjust these values)
+			pcall(function()
+				game:GetService("Lighting").FogEnd = 1000
+				game:GetService("Lighting").FogStart = 0
+			end)
+		end
+	end
+}, "NoFogToggle")
+
+Luna:Notification({
+	Title = "I think it works",
+	Icon = "check_circle",
+	ImageSource = "Material",
+	Content = "alr it works"
+})
+
+local ThemeTab = Window:CreateTab({
+	Name = "Theme",
+	Icon = "palette",
+	ImageSource = "Material",
+	ShowTitle = true
+})
+
+ThemeTab:BuildThemeSection()
+
+local ConfigTab = Window:CreateTab({
+	Name = "Config",
+	Icon = "settings",
+	ImageSource = "Material",
+	ShowTitle = true
+})
+
+ConfigTab:BuildConfigSection()
+
+print("gng ts sucks")
